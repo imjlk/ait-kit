@@ -68,3 +68,33 @@ jobs:
 
       - name: Publish packages with npm OIDC
         run: bun run publish:oidc
+
+  # npm publishing alone left no git tag or GitHub Release behind, so versions could not be
+  # diffed or linked. Runs only for the release commit itself, after its packages are on npm.
+  tag-releases:
+    name: Tag released packages
+    needs: publish
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout release commit
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          registry-url: ${{ env.NPM_REGISTRY_URL }}
+
+      # Releases created with GITHUB_TOKEN do not start the `release: published` trigger above.
+      - name: Create tags and GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BASE_SHA: ${{ github.event.before }}
+        run: node scripts/tag-released-packages.mjs --base "$BASE_SHA" --head "$GITHUB_SHA"
