@@ -448,6 +448,8 @@ try {
   // replaces the real npm-release verification command.
   console.log("Running verification-tooling selftest...");
   run(process.execPath, [join(rootDir, "scripts/verify-published-node.selftest.mjs")], rootDir, 300_000);
+  console.log("Running release-tag selftest...");
+  run(process.execPath, [join(rootDir, "scripts/tag-released-packages.selftest.mjs")], rootDir, 60_000);
 } catch (error) {
   verificationError = error;
   throw error;
